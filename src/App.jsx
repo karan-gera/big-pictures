@@ -27,7 +27,7 @@ function App() {
     };
   };
 
-  const prefs = getUserPreferences();
+  const [prefs] = useState(getUserPreferences);
   const [searchTerm, setSearchTerm] = useState("");
   // Each search is its own object: a new object means a new request, even for
   // a term searched before or the same term with a different API
@@ -39,7 +39,7 @@ function App() {
   const [isDarkMode, setIsDarkMode] = useState(prefs.theme);
   const [useJPG, setUseJPG] = useState(prefs.format);
   const [isGridView, setIsGridView] = useState(prefs.view);
-  const resultsRef = useRef(null);
+
   const searchInputRef = useRef(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -83,32 +83,19 @@ function App() {
       "data-theme",
       isDarkMode ? "dark" : "light"
     );
-    localStorage.setItem("theme", isDarkMode ? "dark" : "light");
+
   }, [isDarkMode]);
 
   const toggleTheme = useCallback(() => {
-    setIsDarkMode((prev) => !prev);
-  }, []);
+    localStorage.setItem("theme", isDarkMode ? "light" : "dark");
+    setIsDarkMode(!isDarkMode);
+  }, [isDarkMode]);
 
   const toggleFormat = useCallback(() => {
     setUseJPG((prev) => {
       localStorage.setItem("imageFormat", !prev ? "jpg" : "png");
       return !prev;
     });
-  }, []);
-
-  const toggleView = useCallback(() => {
-    if (resultsRef.current) {
-      resultsRef.current.classList.add("view-transition");
-      setTimeout(() => {
-        setIsGridView((prev) => {
-          const newValue = !prev;
-          localStorage.setItem("viewType", newValue ? "grid" : "list");
-          return newValue;
-        });
-        resultsRef.current?.classList.remove("view-transition");
-      }, 200);
-    }
   }, []);
 
   // Add effect to ensure view preference is always synced with localStorage
@@ -165,6 +152,7 @@ function App() {
 
   // Add global keypress handler
   useEffect(() => {
+    if (isModalOpen) return;
     const handleKeyPress = (e) => {
       // Ignore if user is typing in an input, a button already handled the key,
       // or it's a special key
@@ -197,7 +185,7 @@ function App() {
 
     document.addEventListener("keydown", handleKeyPress);
     return () => document.removeEventListener("keydown", handleKeyPress);
-  }, []);
+  }, [isModalOpen]);
 
   return (
     <div className="App">
@@ -286,7 +274,8 @@ function App() {
         <div className="view-toggle">
           <button
             className={`view-button ${isGridView ? "active" : ""}`}
-            onClick={toggleView}
+            onClick={() => setIsGridView(true)}
+            aria-pressed={isGridView}
             aria-label="Toggle grid view"
           >
             <svg
@@ -301,7 +290,8 @@ function App() {
           </button>
           <button
             className={`view-button ${!isGridView ? "active" : ""}`}
-            onClick={toggleView}
+            onClick={() => setIsGridView(false)}
+            aria-pressed={!isGridView}
             aria-label="Toggle list view"
           >
             <svg
@@ -320,7 +310,6 @@ function App() {
       <div className="results-section">
         <div
           className={`results-grid ${!isGridView ? "list-view" : ""}`}
-          ref={resultsRef}
         >
           {isLoading ? (
             <div className="loading">
