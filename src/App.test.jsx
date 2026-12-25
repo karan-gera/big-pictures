@@ -126,18 +126,18 @@ test('pressing Enter on the title clears the search', async () => {
 
 test('pressing Space on a focused card does not jump to the search box', async () => {
   searchWithFallback.mockResolvedValue({ api: 'itunes', results: [album('Kid A')] });
-  vi.spyOn(window, 'open').mockImplementation(() => {});
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
   render(<App />);
   type('kid a');
   await settle();
 
-  const card = document.querySelector('.album-card');
+  const card = screen.getByRole('link');
   card.focus();
   fireEvent.keyDown(card, { key: ' ' });
   fireEvent.keyUp(card, { key: ' ' });
 
   expect(document.activeElement).toBe(card);
-  expect(window.open).toHaveBeenCalled();
+  expect(click).toHaveBeenCalled();
 });
 
 test('the info modal opens normally again after being closed', async () => {
@@ -230,4 +230,30 @@ test('only an explicit choice overrides system theme', () => {
   expect(localStorage.getItem('theme')).toBeNull();
   fireEvent.click(screen.getByLabelText('Toggle dark mode'));
   expect(localStorage.getItem('theme')).toBe('dark');
+});
+
+test('Enter skips the debounce, retry starts a new request and clearing is immediate', async () => {
+  searchWithFallback.mockResolvedValueOnce({ results: [], failed: true })
+    .mockResolvedValueOnce({ results: [] });
+  render(<App />);
+  type('transit');
+  await settle(100);
+  expect(searchWithFallback).not.toHaveBeenCalled();
+  fireEvent.keyDown(input(), { key: 'Enter' });
+  await settle(0);
+  expect(screen.getByText(/finish searching/)).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Retry'));
+  await settle(500);
+  expect(searchWithFallback).toHaveBeenCalledTimes(2);
+  expect(screen.getByText(/No artwork/)).toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText('Clear search'));
+  expect(input()).toHaveFocus();
+  expect(screen.queryByText(/No artwork/)).toBeNull();
+});
+
+test.each(['ctrlKey', 'metaKey'])('%s + Backspace clears all text', key => {
+  render(<App />);
+  type('two words');
+  fireEvent.keyDown(input(), { key: 'Backspace', [key]: true });
+  expect(input()).toHaveValue('');
 });

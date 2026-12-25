@@ -108,6 +108,7 @@ body {
 }
 
 .search-container {
+  position: relative;
   margin: 20px auto 0;
   width: min(80vw, 600px);
   padding: 0 20px;
@@ -122,7 +123,7 @@ body {
   padding: 20px;
   z-index: 100;
   opacity: 0;
-  animation: contentFadeIn 0.8s ease forwards 0.4s;
+  animation: contentFadeIn 0.18s ease forwards;
   box-sizing: border-box;
 }
 
@@ -205,7 +206,7 @@ input:checked + .slider:before {
 
 .search-input {
   width: 100%;
-  padding: 20px 30px;
+  padding: 20px 56px 20px 24px;
   font-size: min(16px + 0.5vw, 18px);
   font-family: "Helvetica Neue", "Helvetica", "Arial", sans-serif;
   font-weight: 400;
@@ -380,10 +381,7 @@ input:checked + .slider:before {
 }
 
 .results-grid.list-view .album-card {
-  display: grid;
-  grid-template-columns: 100px 1fr;
-  gap: 20px;
-  align-items: center;
+  display: block;
   padding: 12px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--bg-color) 95%, var(--text-color));
@@ -447,3 +445,31 @@ input:checked + .slider:before {
 .help-button:hover {
   transform: scale(1.1);
 }
+
+.clear-search, .search-message button {
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 24px;
+  cursor: pointer;
+  font: inherit;
+  padding: 10px 22px;
+}
+
+.clear-search {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 26px;
+}
+
+.clear-search:hover, .search-message button:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.search-message { grid-column: 1 / -1; }

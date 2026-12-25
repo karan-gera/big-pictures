@@ -103,18 +103,17 @@ function App() {
     localStorage.setItem("viewType", isGridView ? "grid" : "list");
   }, [isGridView]);
 
-  // Handle the debounced search term
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      // Keep the same request if the input ended up back where it was, so
-      // its results stay instead of being fetched again
-      setSearchRequest((prev) =>
-        prev.term === searchTerm ? prev : { ...prev, term: searchTerm }
-      );
-    }, 500);
+  const submit = useCallback((term, retry = false) => {
+    setSearchRequest(prev => !retry && prev.term === term ? prev : { ...prev, term });
+  }, []);
 
+  const query = searchTerm.trim();
+  useEffect(() => {
+    if (query === debouncedSearchTerm) return;
+    const cached = searchCache.hasFresh(searchRequest.api + ":" + query);
+    const timeoutId = setTimeout(() => submit(query), cached ? 0 : 250);
     return () => clearTimeout(timeoutId);
-  }, [searchTerm]);
+  }, [query, debouncedSearchTerm, searchRequest.api, submit]);
 
   // Run the search, falling back through the other APIs for this search only
   useEffect(() => {
@@ -125,10 +124,10 @@ function App() {
 
     searchWithFallback(searchRequest.term, searchRequest.api, {
       signal: controller.signal,
-    }).then(({ api, results }) => {
+    }).then(({ api, results, failed }) => {
       if (controller.signal.aborted) return;
       if (api) console.log(`Showing results from ${api}`);
-      setSearchResults({ request: searchRequest, results });
+      setSearchResults({ request: searchRequest, results, failed });
     });
 
     return () => controller.abort();
@@ -140,39 +139,35 @@ function App() {
 
   // Results fade out while the input differs from the term they were fetched
   // for, and fade back in if the input is changed back before the debounce fires
-  const resultsAreStale = searchTerm !== debouncedSearchTerm;
+  const resultsAreStale = query !== debouncedSearchTerm;
 
   const handleSearch = useCallback((event) => {
     setSearchTerm(event.target.value);
-  }, []);
+    if (!event.target.value.trim()) submit("");
+  }, [submit]);
 
   const handleTitleClick = useCallback(() => {
     setSearchTerm("");
-  }, []);
+    submit("");
+  }, [submit]);
 
   // Add global keypress handler
   useEffect(() => {
     if (isModalOpen) return;
     const handleKeyPress = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Backspace" && !e.isComposing) {
+        e.preventDefault();
+        handleTitleClick();
+        return;
+      }
       // Ignore if user is typing in an input, a button already handled the key,
       // or it's a special key
       if (
         e.defaultPrevented ||
-        (e.key === " " && e.target.closest("button, [role='button']")) ||
-        e.target.tagName === "INPUT" ||
-        e.target.tagName === "TEXTAREA" ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey ||
-        e.key === "Tab" ||
-        e.key === "Escape" ||
-        e.key === "Enter" ||
-        e.key === "Backspace" ||
-        e.key === "Delete" ||
-        e.key === "ArrowUp" ||
-        e.key === "ArrowDown" ||
-        e.key === "ArrowLeft" ||
-        e.key === "ArrowRight"
+        e.key.length !== 1 || e.isComposing ||
+        (e.key === " " && e.target.closest("button, a, [role='button']")) ||
+        e.target.matches("input, textarea") || e.target.isContentEditable ||
+        e.metaKey || e.ctrlKey || e.altKey
       ) {
         return;
       }
@@ -185,7 +180,7 @@ function App() {
 
     document.addEventListener("keydown", handleKeyPress);
     return () => document.removeEventListener("keydown", handleKeyPress);
-  }, [isModalOpen]);
+  }, [isModalOpen, handleTitleClick]);
 
   return (
     <div className="App">
@@ -269,7 +264,15 @@ function App() {
             placeholder="Enter Album/Single Name"
             value={searchTerm}
             onChange={handleSearch}
+            aria-label="Search albums or artists"
+            enterKeyHint="search"
+            onKeyDown={e => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) submit(query);
+            }}
           />
+          {searchTerm && (
+            <button className="clear-search" aria-label="Clear search" onClick={() => { handleTitleClick(); searchInputRef.current?.focus(); }}>×</button>
+          )}
         </div>
         <div className="view-toggle">
           <button
@@ -312,16 +315,25 @@ function App() {
           className={`results-grid ${!isGridView ? "list-view" : ""}`}
         >
           {isLoading ? (
-            <div className="loading">
+            <div className="loading" role="status" aria-label="Searching">
               <div className="loading-dot"></div>
               <div className="loading-dot"></div>
               <div className="loading-dot"></div>
             </div>
+          ) : query && !resultsAreStale && !debouncedResults.length ? (
+            <div className="search-message" role="status">
+              <p>{searchResults.failed
+                ? "Couldn't finish searching. Check your connection or try again."
+                : "No artwork found. Try another album title or artist."}</p>
+              <button onClick={() => submit(query, true)}>Retry</button>
+            </div>
           ) : (
-            debouncedResults.map((album) => (
+            debouncedResults.map((album, index) => (
               <Result
                 key={album.id}
                 album={album}
+                priority={index < (isGridView ? 4 : 2)}
+                list={!isGridView}
                 useJPG={useJPG}
                 fadingOut={resultsAreStale}
               />

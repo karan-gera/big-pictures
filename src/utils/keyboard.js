@@ -8,7 +8,7 @@ export const buttonKeyHandlers = (handler) => ({
     if (event.key === "Enter") {
       // Also tells the global type-anywhere handler in App.js to leave it alone
       event.preventDefault();
-      if (!event.repeat) handler();
+      if (!event.repeat) handler(event);
     } else if (event.key === " ") {
       // Stops Space from scrolling the page, including on key repeat
       event.preventDefault();
@@ -20,7 +20,7 @@ export const buttonKeyHandlers = (handler) => ({
     if (event.key !== " ") return;
     const pressedHere = event.currentTarget.dataset.spacePressed === "true";
     delete event.currentTarget.dataset.spacePressed;
-    if (pressedHere) handler();
+    if (pressedHere) handler(event);
   },
   onBlur: (event) => {
     // Space released after focus moved away shouldn't count later

@@ -53,6 +53,11 @@ class LRUCache {
     }
   }
 
+  hasFresh(key) {
+    const item = this.cache.get(key);
+    return !!item && Date.now() - item.timestamp <= this.expiryTime;
+  }
+
   get(key) {
     if (!this.cache.has(key)) return null;
 
