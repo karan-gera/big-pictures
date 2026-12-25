@@ -214,3 +214,20 @@ test('searching a term again after clearing it shows loading instead of the old 
   });
   expect(screen.getByText('Fresh result')).toBeInTheDocument();
 });
+
+test('each view button selects its own layout even when pressed twice', () => {
+  render(<App />);
+  for (const view of ['grid', 'list', 'grid']) {
+    const button = screen.getByLabelText('Toggle ' + view + ' view');
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+  }
+});
+
+test('only an explicit choice overrides system theme', () => {
+  render(<App />);
+  expect(localStorage.getItem('theme')).toBeNull();
+  fireEvent.click(screen.getByLabelText('Toggle dark mode'));
+  expect(localStorage.getItem('theme')).toBe('dark');
+});

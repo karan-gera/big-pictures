@@ -1,30 +1,35 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef } from "react";
 import "./InfoModal.css";
 
 const InfoModal = ({ isOpen, onClose }) => {
-  const [isClosing, setIsClosing] = useState(false);
+  const dialog = useRef(null);
 
-  const handleClose = () => {
-    setIsClosing(true);
-    // Match the CSS animation duration, then reset for the next open
-    setTimeout(() => {
-      setIsClosing(false);
-      onClose();
-    }, 200);
-  };
+  useEffect(() => {
+    if (!isOpen) return;
+    const node = dialog.current;
+    const previous = document.activeElement;
+    node.showModal?.();
+    return () => {
+      node.close?.();
+      previous?.focus();
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   return (
-    <div
-      className={`modal-overlay ${isClosing ? "closing" : ""}`}
-      onClick={handleClose}
+    <dialog
+      ref={dialog}
+      aria-labelledby="help-title"
+      className="modal-overlay"
+      onCancel={onClose}
+      onClick={onClose}
     >
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={handleClose}>
+        <button className="modal-close" aria-label="Close help" onClick={onClose}>
           ×
         </button>
-        <h2>bigpictures</h2>
+        <h2 id="help-title">bigpictures</h2>
         <p>
           no need to try to parse google images to find the least pixelated
           image of your favorite pink floyd record.
@@ -44,7 +49,7 @@ const InfoModal = ({ isOpen, onClose }) => {
           art make the world go round. thank you for creating.
         </p>
       </div>
-    </div>
+    </dialog>
   );
 };
 

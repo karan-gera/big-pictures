@@ -28,7 +28,7 @@ body {
 .App {
   text-align: center;
   padding: 20px;
-  min-height: 120vh;
+  min-height: 100dvh;
   min-width: 100vw;
   background-color: var(--bg-color);
   color: var(--text-color);
@@ -86,7 +86,7 @@ body {
   justify-content: center;
   position: relative;
   opacity: 0;
-  animation: contentFadeIn 0.8s ease forwards 0.2s;
+  animation: contentFadeIn 0.18s ease forwards;
 }
 
 @keyframes contentFadeIn {
@@ -103,8 +103,8 @@ body {
 .results-section {
   flex: 1;
   width: 100%;
-  min-height: 60vh;
-  padding-bottom: 40px;
+
+
 }
 
 .search-container {
@@ -266,7 +266,8 @@ input:checked + .slider:before {
 }
 
 .site-title:focus-visible {
-  outline: none;
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
 }
 
 .loading {
@@ -422,9 +423,7 @@ input:checked + .slider:before {
   transform: translateY(10px);
 }
 
-.view-transition {
-  opacity: 0;
-}
+.results-grid:empty { padding: 0; }
 
 .right-controls {
   display: flex;

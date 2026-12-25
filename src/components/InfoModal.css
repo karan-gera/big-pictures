@@ -1,23 +1,14 @@
 .modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  max-width: 94vw;
+  max-height: 90dvh;
+  border-radius: 16px;
+}
+
+.modal-overlay::backdrop {
   background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  animation: fadeIn 0.2s ease;
-}
-
-.modal-overlay.closing {
-  animation: fadeOut 0.2s ease forwards;
-}
-
-.modal-overlay.closing .modal-content {
-  animation: slideDown 0.2s ease forwards;
 }
 
 .modal-content {
@@ -110,19 +101,3 @@
     transform: translateY(0);
   }
 }
-
-@keyframes fadeOut {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-} 
