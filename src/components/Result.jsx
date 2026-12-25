@@ -41,6 +41,12 @@ function ArtworkActions({ url }) {
   const [message, setMessage] = useState("");
   const [dimensions, setDimensions] = useState("");
 
+  React.useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 2500);
+    return () => clearTimeout(timer);
+  }, [message]);
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(new URL(url, document.baseURI).href);
@@ -51,6 +57,7 @@ function ArtworkActions({ url }) {
   }
 
   function measure() {
+    if (dimensions && dimensions !== "Size unavailable") return;
     setDimensions("Checking…");
     const image = new Image();
     image.onload = () => setDimensions(image.naturalWidth + " × " + image.naturalHeight);
@@ -61,8 +68,10 @@ function ArtworkActions({ url }) {
   return (
     <div className="art-actions">
       <button onClick={copy}>Copy link</button>
-      {dimensions ? <span role="status">{dimensions}</span> :
-        <button title="Loads the original image" onClick={measure}>Check size</button>}
+      <button title="Loads the original image" onClick={measure}
+        aria-disabled={!!dimensions && dimensions !== "Size unavailable"}>
+        <span aria-live="polite">{dimensions || "Check size"}</span>
+      </button>
       {message && <span role="status">{message}</span>}
     </div>
   );
