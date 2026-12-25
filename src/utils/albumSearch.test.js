@@ -95,7 +95,7 @@ test("returns empty results when every API fails", async () => {
     apis,
   });
 
-  expect(result).toEqual({ api: null, results: [] });
+  expect(result).toEqual({ api: null, results: [], failed: true });
 });
 
 test("stops trying APIs once the search is aborted", async () => {

@@ -126,7 +126,7 @@ export async function searchWithFallback(
     return { api: null, results: [], aborted: true };
   }
   if (lastError) {
-    console.error("All APIs failed:", lastError);
+    return { api: null, results: [], failed: true };
   }
   return { api: null, results: [] };
 }
