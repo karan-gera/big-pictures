@@ -6,6 +6,19 @@ import { API_ORDER, searchWithFallback } from "./utils/albumSearch";
 import { buttonKeyHandlers } from "./utils/keyboard";
 import "./App.css";
 
+const ResultList = React.memo(function ResultList({ results, isGridView, useJPG, fadingOut }) {
+  return results.map((album, index) => (
+    <Result
+      key={album.id}
+      album={album}
+      priority={index < (isGridView ? 4 : 2)}
+      list={!isGridView}
+      useJPG={useJPG}
+      fadingOut={fadingOut}
+    />
+  ));
+});
+
 function App() {
   // Get initial preferences from localStorage or OS
   const getUserPreferences = () => {
@@ -328,16 +341,12 @@ function App() {
               <button onClick={() => submit(query, true)}>Retry</button>
             </div>
           ) : (
-            debouncedResults.map((album, index) => (
-              <Result
-                key={album.id}
-                album={album}
-                priority={index < (isGridView ? 4 : 2)}
-                list={!isGridView}
-                useJPG={useJPG}
-                fadingOut={resultsAreStale}
-              />
-            ))
+            <ResultList
+              results={debouncedResults}
+              isGridView={isGridView}
+              useJPG={useJPG}
+              fadingOut={resultsAreStale}
+            />
           )}
         </div>
       </div>
