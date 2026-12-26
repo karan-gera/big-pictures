@@ -15,6 +15,7 @@ class LRUCache {
 
         // Convert the plain object back to a Map
         this.cache = new Map(Object.entries(cache));
+        const originalSize = this.cache.size;
 
         // Clean expired entries
         const now = Date.now();
@@ -29,7 +30,10 @@ class LRUCache {
           this.cache.delete(this.cache.keys().next().value);
         }
 
-        this.saveToStorage();
+        // Preserve normalization of non-object or array payloads on load.
+        if (this.cache.size !== originalSize || typeof cache !== "object" || Array.isArray(cache)) {
+          this.saveToStorage();
+        }
       }
     } catch (error) {
       console.warn("Failed to load cache from localStorage:", error);
