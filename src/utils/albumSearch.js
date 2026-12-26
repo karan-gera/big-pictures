@@ -15,7 +15,7 @@ const API_NAMES = {
 
 // Fetch and parse JSON with an abort timeout so one slow API can't stall the
 // fallback chain. The timeout covers reading the body, not just the headers.
-async function fetchJsonWithTimeout(url, timeoutMs, signal) {
+async function fetchJsonWithTimeout(url, timeoutMs, signal, { readErrorBody = true } = {}) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   const abort = () => controller.abort();
@@ -23,6 +23,11 @@ async function fetchJsonWithTimeout(url, timeoutMs, signal) {
 
   try {
     const response = await fetch(url, { signal: controller.signal });
+    // iTunes only needs the status. Worker errors include a diagnostic message.
+    if (!response.ok && !readErrorBody) {
+      controller.abort();
+      return { ok: false, status: response.status };
+    }
     const data = await response.json();
     return { ok: response.ok, status: response.status, data };
   } finally {
@@ -39,7 +44,8 @@ async function searchItunes(term, signal) {
       term
     )}&entity=album&limit=20`,
     8000,
-    signal
+    signal,
+    { readErrorBody: false }
   );
 
   if (!ok) {

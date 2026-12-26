@@ -165,3 +165,38 @@ test("times out a response whose body stalls after the headers arrive", async ()
     vi.useRealTimers();
   }
 });
+
+test("a slow iTunes HTTP error body does not delay fallback", async () => {
+  vi.useFakeTimers();
+  const json = vi.fn(() => new Promise(resolve => setTimeout(() => resolve({}), 5000)));
+  const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 429, json });
+  vi.stubGlobal("fetch", fetchMock);
+
+  try {
+    const apis = makeApis({ itunes: searchers.itunes });
+    const start = Date.now();
+    const pending = searchWithFallback("kid a", "itunes", { cache: makeCache(), apis });
+    await vi.runAllTimersAsync();
+    expect(await pending).toEqual({ api: "lastfm", results: [album("lastfm")] });
+    expect(Date.now() - start).toBe(0);
+    expect(json).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});
+
+test("Worker HTTP errors still include the provider message", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: false,
+    status: 503,
+    json: async () => ({ error: "Provider unavailable" }),
+  }));
+
+  try {
+    await expect(searchers.lastfm("kid a")).rejects.toThrow("Provider unavailable");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
